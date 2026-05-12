@@ -116,17 +116,19 @@ namespace ScarFood.Controllers
             var email = HttpContext.Session.GetString("UserEmail");
             if (string.IsNullOrEmpty(email)) return Json(new { success = false });
 
-            var safeCep = cep?.Replace("-", "").Trim() ?? "";
-            var safeNum = numero?.Trim() ?? "";
+            // 1. Puxa todos os endereços do usuário para a memória primeiro
+            var enderecosDoUsuario = _dbService.Enderecos.Find(e => e.UserEmail == email).ToList();
 
-            var resultado = _dbService.Enderecos.DeleteOne(e =>
-                e.UserEmail == email &&
-                e.CEP.Replace("-", "").Trim() == safeCep &&
-                e.Numero.Trim() == safeNum);
+            // 2. Faz a limpeza de traços e espaços no C# com segurança
+            var enderecoParaRemover = enderecosDoUsuario.FirstOrDefault(e =>
+                (e.CEP ?? "").Replace("-", "").Trim() == (cep ?? "").Replace("-", "").Trim() &&
+                (e.Numero ?? "").Trim() == (numero ?? "").Trim());
 
-            if (resultado.DeletedCount > 0)
+            if (enderecoParaRemover != null && enderecoParaRemover.Id != null)
             {
-                return Json(new { success = true });
+                // 3. Deleta pelo ID exato gerado pelo MongoDB
+                var resultado = _dbService.Enderecos.DeleteOne(e => e.Id == enderecoParaRemover.Id);
+                if (resultado.DeletedCount > 0) return Json(new { success = true });
             }
 
             return Json(new { success = false });
@@ -184,7 +186,7 @@ namespace ScarFood.Controllers
 
         [HttpPost]
         [IgnoreAntiforgeryToken]
-        public IActionResult RepetirPedido(string pedidoId) 
+        public IActionResult RepetirPedido(string pedidoId)
         {
             // 1. PROTEÇÃO: O usuário DEVE estar logado
             var email = HttpContext.Session.GetString("UserEmail");
@@ -295,7 +297,7 @@ namespace ScarFood.Controllers
     {
         public class ItemCarrinho
         {
-            public string Id { get; set; } 
+            public string Id { get; set; }
             public string Nome { get; set; } = string.Empty;
             public decimal PrecoUnitario { get; set; }
             public int Quantidade { get; set; }

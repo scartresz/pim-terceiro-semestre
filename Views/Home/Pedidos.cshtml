@@ -38,21 +38,53 @@
                             <span class="badge @badgeColor mb-2">@p.Status</span>
                             <h6 class="fw-bold mb-0">Pedido #@numeroDoPedidoDoCliente - ScarFood</h6>
                             <small class="text-muted">@p.Data • R$ @p.Total</small>
+                            <div class="mt-2 small text-muted">
+                                <span class="fw-bold">Itens:</span> @string.Join(", ", p.Itens.Select(i => $"{i.Quantidade}x {i.Nome}"))
+                            </div>
                         </div>
                         
-                        <div class="d-flex gap-2">
+                        <div class="d-flex flex-column align-items-end gap-2" style="min-width: 220px;">
                             @if (p.Status != "CONCLUIDO")
                             {
-                                <button class="btn btn-outline-danger btn-sm fw-bold px-3 rounded-pill"
+                                <button class="btn btn-outline-danger btn-sm fw-bold px-3 rounded-pill w-100"
                                         onclick="abrirChat('@p.Id', '@numeroDoPedidoDoCliente')">
                                     <i class="fas fa-comment-dots"></i> Chat com a Loja
                                 </button>
                             }
                             else
                             {
-                                <form asp-action="RepetirPedido" asp-controller="Carrinho" method="post">
+                                @if (p.Estrelas > 0)
+                                {
+                                    <div class="text-end mb-2">
+                                        <span class="small text-muted d-block mb-1">Sua Avaliação:</span>
+                                        <span style="color: #ffca08; font-size: 1.2rem;">
+                                            @for (int i = 0; i < p.Estrelas; i++) { <i class="fas fa-star"></i> }
+                                            @for (int i = p.Estrelas; i < 5; i++) { <i class="far fa-star"></i> }
+                                        </span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <form asp-action="AvaliarPedido" asp-controller="Home" method="post" class="p-2 rounded-3 text-end mb-2 border shadow-sm bg-light w-100">
+                                        <span class="small fw-bold d-block mb-1 text-dark">Avalie este pedido:</span>
+                                        <input type="hidden" name="pedidoId" value="@p.Id" />
+                                        
+                                        <div class="rating mb-2 justify-content-end">
+                                            <input type="radio" name="estrelas" value="5" id="5_@p.Id"><label for="5_@p.Id">☆</label>
+                                            <input type="radio" name="estrelas" value="4" id="4_@p.Id"><label for="4_@p.Id">☆</label>
+                                            <input type="radio" name="estrelas" value="3" id="3_@p.Id"><label for="3_@p.Id">☆</label>
+                                            <input type="radio" name="estrelas" value="2" id="2_@p.Id"><label for="2_@p.Id">☆</label>
+                                            <input type="radio" name="estrelas" value="1" id="1_@p.Id" required><label for="1_@p.Id">☆</label>
+                                        </div>
+                                        
+                                        <input type="text" name="comentario" class="form-control form-control-sm mb-2 border-1" placeholder="Deixe um comentário..." />
+                                        <button type="submit" class="btn btn-danger btn-sm fw-bold w-100">Enviar Avaliação</button>
+                                    </form>
+                                }
+
+                                <form asp-action="RepetirPedido" asp-controller="Carrinho" method="post" class="w-100">
                                     <input type="hidden" name="pedidoId" value="@p.Id" />
-                                    <button type="submit" class="btn btn-light btn-sm fw-bold text-danger shadow-sm border">
+                                    <button type="submit" class="btn btn-light btn-sm fw-bold text-danger shadow-sm border w-100">
                                         <i class="fas fa-redo"></i> Repetir Pedido
                                     </button>
                                 </form>
@@ -69,130 +101,117 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0" style="border-radius: 15px;">
             <div class="modal-header text-white" style="background-color: #EA1D2C;">
-                <h6 class="modal-title fw-bold"><i class="fas fa-store me-2"></i>Atendimento ScarFood - Pedido #<span
-                    id="labelPedidoId"></span></h6>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body bg-light" id="chatContainer" style="height: 350px; overflow-y: auto;">
-                </div>
-                <div class="modal-footer p-2 bg-white border-0">
-                    <div class="input-group">
-                        <input type="text" id="chatInput" class="form-control border-0 bg-light"
-                               placeholder="Envie sua mensagem...">
-                        <button class="btn btn-danger" style="background-color: #EA1D2C;" onclick="enviarMensagemChat()"><i
-                            class="fas fa-paper-plane"></i></button>
-                        </div>
-                    </div>
+                <h6 class="modal-title fw-bold"><i class="fas fa-store me-2"></i>Atendimento ScarFood - Pedido #<span id="labelPedidoId"></span></h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body bg-light" id="chatContainer" style="height: 350px; overflow-y: auto;"></div>
+            <div class="modal-footer p-2 bg-white border-0">
+                <div class="input-group">
+                    <input type="text" id="chatInput" class="form-control border-0 bg-light" placeholder="Envie sua mensagem...">
+                    <button class="btn btn-danger" style="background-color: #EA1D2C;" onclick="enviarMensagemChat()"><i class="fas fa-paper-plane"></i></button>
                 </div>
             </div>
         </div>
+    </div>
+</div>
 
-        @section Scripts {
-            <script>
-                // ==========================================
-                // LÓGICA DO CHAT (VERSÃO CLIENTE) COM AUTO-UPDATE
-                // ==========================================
-                let chatClienteAtualId = ""; // Deixamos vazio como string por causa do NoSQL
-                let chatIntervalCliente = null;
+@section Scripts {
+    <script>
+        // ==========================================
+        // LÓGICA DO CHAT (VERSÃO CLIENTE) COM AUTO-UPDATE
+        // ==========================================
+        let chatClienteAtualId = ""; 
+        let chatIntervalCliente = null;
 
-                function abrirChat(id, numeroVisual) {
-                    chatClienteAtualId = id;
-            
-                    // Tenta atualizar o número do pedido no título do modal (se existir o span)
-                    let labelId = document.getElementById('labelPedidoId');
-                    // Usamos a variavel numeroVisual que vem do HTML lá em cima
-                    if (labelId) labelId.innerText = numeroVisual;
+        function abrirChat(id, numeroVisual) {
+            chatClienteAtualId = id;
+            let labelId = document.getElementById('labelPedidoId');
+            if (labelId) labelId.innerText = numeroVisual;
 
-                    const container = document.getElementById('chatContainer');
-                    container.innerHTML = '<div class="text-center small text-muted my-3">Carregando...</div>';
-            
-                    new bootstrap.Modal(document.getElementById('chatModal')).show();
-            
-                    carregarMensagensCliente(); // Carrega a primeira vez imediatamente
-            
-                    // Liga o cronômetro para atualizar a cada 3 segundos
-                    clearInterval(chatIntervalCliente);
-                    chatIntervalCliente = setInterval(carregarMensagensCliente, 3000);
-                }
-
-                function carregarMensagensCliente() {
-                    $.get("/Home/ObterChat?pedidoId=" + chatClienteAtualId, function (res) {
-                        if (res.success) {
-                            const container = document.getElementById('chatContainer');
-                    
-                            // Conta mensagens para saber se chegou algo novo
-                            let qtdAtualNaTela = container.querySelectorAll('.d-flex.flex-column').length;
-                            let qtdNoBanco = res.mensagens ? res.mensagens.length : 0;
-
-                            // Só atualiza o HTML se a quantidade for diferente
-                            if (qtdNoBanco !== qtdAtualNaTela) {
-                                container.innerHTML = '<div class="text-center small text-muted my-3">Hoje</div>';
-                                if (res.mensagens && res.mensagens.length > 0) {
-                                    res.mensagens.forEach(m => renderizarMensagemCliente(m));
-                                }
-                                container.scrollTop = container.scrollHeight; // Desce a barra de rolagem
-                            }
-                        }
-                    });
-                }
-
-                // Desliga o cronômetro quando o cliente fecha o chat para não travar o navegador
-                document.getElementById('chatModal').addEventListener('hidden.bs.modal', function () {
-                    clearInterval(chatIntervalCliente);
-                });
-
-                function renderizarMensagemCliente(m) {
-                    const container = document.getElementById('chatContainer');
-                    let isCliente = m.remetente === "Cliente";
-            
-                    let iconStatus = '<i class="fas fa-check" style="color: #bbb;"></i>';
-                    if (m.statusVisto === 'Visto') iconStatus = '<i class="fas fa-check-double text-white"></i>'; // Azul/Branco quando lido
-
-                    let html = "";
-                    if (isCliente) {
-                        html = `
-                            <div class="d-flex flex-column align-items-end mb-3 text-end">
-                                <div class="text-white p-2 rounded-3 shadow-sm small text-start" style="max-width: 80%; background-color: #EA1D2C;">
-                                    ${m.texto}
-                                    <div class="d-flex justify-content-end align-items-center gap-1 mt-1" style="font-size: 0.65rem;">
-                                        <span style="color: #ffcccc;">${m.dataHora}</span>
-                                        ${iconStatus}
-                                    </div>
-                                </div>
-                            </div>`;
-                    } else {
-                        html = `
-                            <div class="d-flex flex-column align-items-start mb-3">
-                                <div class="bg-white p-2 rounded-3 shadow-sm small" style="max-width: 80%; border-left: 3px solid #212529;">
-                                    <strong class="d-block text-dark" style="font-size: 0.7rem;">ScarFood</strong>
-                                    ${m.texto}
-                                    <div class="text-end text-muted mt-1" style="font-size: 0.65rem;">
-                                        <span>${m.dataHora}</span>
-                                    </div>
-                                </div>
-                            </div>`;
-                    }
-                    container.innerHTML += html;
-                }
-
-                function enviarMensagemChat() {
-                    const input = document.getElementById('chatInput');
-                    let texto = input.value.trim();
-            
-                    if (texto !== "") {
-                        $.post("/Home/EnviarMensagemChat", { pedidoId: chatClienteAtualId, texto: texto }, function (res) {
-                            if (res.success) {
-                                renderizarMensagemCliente(res.mensagem);
-                                input.value = "";
-                                const container = document.getElementById('chatContainer');
-                                container.scrollTop = container.scrollHeight;
-                            }
-                        });
-                    }
-                }
-
-                document.getElementById('chatInput').addEventListener('keypress', function (e) {
-                    if (e.key === 'Enter') enviarMensagemChat();
-                });
-            </script>
+            const container = document.getElementById('chatContainer');
+            container.innerHTML = '<div class="text-center small text-muted my-3">Carregando...</div>';
+   
+            new bootstrap.Modal(document.getElementById('chatModal')).show();
+            carregarMensagensCliente(); 
+   
+            clearInterval(chatIntervalCliente);
+            chatIntervalCliente = setInterval(carregarMensagensCliente, 3000);
         }
+
+        function carregarMensagensCliente() {
+            $.get("/Home/ObterChat?pedidoId=" + chatClienteAtualId, function (res) {
+                if (res.success) {
+                    const container = document.getElementById('chatContainer');
+                    let qtdAtualNaTela = container.querySelectorAll('.d-flex.flex-column').length;
+                    let qtdNoBanco = res.mensagens ? res.mensagens.length : 0;
+
+                    if (qtdNoBanco !== qtdAtualNaTela) {
+                        container.innerHTML = '<div class="text-center small text-muted my-3">Hoje</div>';
+                        if (res.mensagens && res.mensagens.length > 0) {
+                            res.mensagens.forEach(m => renderizarMensagemCliente(m));
+                        }
+                        container.scrollTop = container.scrollHeight;
+                    }
+                }
+            });
+        }
+
+        document.getElementById('chatModal').addEventListener('hidden.bs.modal', function () {
+            clearInterval(chatIntervalCliente);
+        });
+
+        function renderizarMensagemCliente(m) {
+            const container = document.getElementById('chatContainer');
+            let isCliente = m.remetente === "Cliente";
+   
+            let iconStatus = '<i class="fas fa-check" style="color: #bbb;"></i>';
+            if (m.statusVisto === 'Visto') iconStatus = '<i class="fas fa-check-double text-white"></i>';
+
+            let html = "";
+            if (isCliente) {
+                html = `
+                    <div class="d-flex flex-column align-items-end mb-3 text-end">
+                        <div class="text-white p-2 rounded-3 shadow-sm small text-start" style="max-width: 80%; background-color: #EA1D2C;">
+                            ${m.texto}
+                            <div class="d-flex justify-content-end align-items-center gap-1 mt-1" style="font-size: 0.65rem;">
+                                <span style="color: #ffcccc;">${m.dataHora}</span>
+                                ${iconStatus}
+                            </div>
+                        </div>
+                    </div>`;
+            } else {
+                html = `
+                    <div class="d-flex flex-column align-items-start mb-3">
+                        <div class="bg-white p-2 rounded-3 shadow-sm small" style="max-width: 80%; border-left: 3px solid #212529;">
+                            <strong class="d-block text-dark" style="font-size: 0.7rem;">ScarFood</strong>
+                            ${m.texto}
+                            <div class="text-end text-muted mt-1" style="font-size: 0.65rem;">
+                                <span>${m.dataHora}</span>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+            container.innerHTML += html;
+        }
+
+        function enviarMensagemChat() {
+            const input = document.getElementById('chatInput');
+            let texto = input.value.trim();
+   
+            if (texto !== "") {
+                $.post("/Home/EnviarMensagemChat", { pedidoId: chatClienteAtualId, texto: texto }, function (res) {
+                    if (res.success) {
+                        renderizarMensagemCliente(res.mensagem);
+                        input.value = "";
+                        const container = document.getElementById('chatContainer');
+                        container.scrollTop = container.scrollHeight;
+                    }
+                });
+            }
+        }
+
+        document.getElementById('chatInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') enviarMensagemChat();
+        });
+    </script>
+}

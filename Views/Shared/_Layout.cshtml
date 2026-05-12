@@ -76,6 +76,16 @@
         body.dark-mode .btn-white { background-color: #343a40 !important; color: #f8f9fa !important; border-color: #495057 !important; }
         body.dark-mode .btn-light:hover,
         body.dark-mode .btn-white:hover { background-color: #495057 !important; color: #fff !important; }
+
+        /* ========================================== */
+        /* ADICIONADO: ESTILOS PARA AVALIAÇÃO (ESTRELAS) */
+        /* ========================================== */
+        .rating { display: flex; flex-direction: row-reverse; justify-content: flex-end; }
+        .rating input { display: none; }
+        .rating label { color: #ccc; font-size: 1.8rem; cursor: pointer; transition: color 0.2s; padding: 0 2px; }
+        .rating input:checked ~ label, 
+        .rating label:hover, 
+        .rating label:hover ~ label { color: #ffca08; } /* Cor amarela/dourada para as estrelas ativas */
     </style>
 </head>
 <body>
@@ -101,8 +111,8 @@
                     var userEmail = HttpContextAccessor.HttpContext?.Session.GetString("UserEmail");
                     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
                     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
-                    
-                    bool esconderCarrinho = (currentController == "Home" && currentAction == "Pedidos") || 
+                   
+                    bool esconderCarrinho = (currentController == "Home" && currentAction == "Pedidos") ||
                                             (currentController == "Autenticacao" && currentAction == "Perfil");
                 }
 

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using ScarFood.Models;
-using ScarFood.Services; // ADICIONADO: Referência ao serviço do MongoDB
-using MongoDB.Driver;    // ADICIONADO: Driver do NoSQL
+using ScarFood.Services; // Referência ao serviço do MongoDB
+using MongoDB.Driver;    // Driver do NoSQL
 using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using System.Collections.Generic;
@@ -63,7 +63,7 @@ namespace ScarFood.Controllers
         // ==========================================
 
         [HttpGet]
-        public IActionResult ObterChat(string pedidoId) // Alterado para string devido ao NoSQL
+        public IActionResult ObterChat(string pedidoId)
         {
             // 1. Verifica se o usuário está logado
             var email = HttpContext.Session.GetString("UserEmail");
@@ -78,7 +78,7 @@ namespace ScarFood.Controllers
         }
 
         [HttpPost]
-        public IActionResult EnviarMensagemChat(string pedidoId, string texto) // Alterado para string devido ao NoSQL
+        public IActionResult EnviarMensagemChat(string pedidoId, string texto)
         {
             // 1. Verifica se o usuário está logado
             var email = HttpContext.Session.GetString("UserEmail");
@@ -100,13 +100,46 @@ namespace ScarFood.Controllers
                 };
 
                 pedido.Mensagens.Add(novaMsg);
-               
+
                 // Salva a atualização no documento específico do pedido
                 _dbService.Pedidos.ReplaceOne(p => p.Id == pedidoId, pedido);
 
                 return Json(new { success = true, mensagem = novaMsg });
             }
             return Json(new { success = false });
+        }
+
+        // ==========================================
+        // ADICIONADO: Função para Salvar a Avaliação (Estrelas)
+        // ==========================================
+        // ==========================================
+        // ADICIONADO: Função para Salvar a Avaliação (Estrelas)
+        // ==========================================
+        [HttpPost]
+        [ValidateAntiForgeryToken] // Proteção extra contra ataques CSRF
+        public IActionResult AvaliarPedido(string pedidoId, int estrelas, string comentario)
+        {
+            var email = HttpContext.Session.GetString("UserEmail");
+
+            // Se por acaso a sessão cair, manda pro Login
+            if (string.IsNullOrEmpty(email)) return RedirectToAction("Login", "Autenticacao");
+
+            // PROTEÇÃO: Busca o pedido garantindo que o dono é quem está logado
+            var pedido = _dbService.Pedidos.Find(p => p.Id == pedidoId && p.UserEmail == email).FirstOrDefault();
+
+            if (pedido != null)
+            {
+                // Atualiza os campos de avaliação no objeto pedido
+                pedido.Estrelas = estrelas;
+                pedido.Comentario = comentario ?? string.Empty;
+
+                // Salva as alterações no MongoDB
+                _dbService.Pedidos.ReplaceOne(p => p.Id == pedidoId, pedido);
+            }
+
+            // PIM: AQUI ESTÁ A MÁGICA! Em vez de retornar Json, nós redirecionamos 
+            // o usuário de volta para a tela de Pedidos atualizada!
+            return RedirectToAction("Pedidos");
         }
     }
 }

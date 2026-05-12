@@ -37,7 +37,7 @@
         <div class="tab-pane fade show active" id="estatisticas" role="tabpanel">
             <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
                 <h5 class="fw-bold text-danger mb-0"><i class="fas fa-chart-pie me-2"></i>Dashboard Financeiro</h5>
-                
+               
                 <div class="d-flex gap-2 align-items-center bg-white p-2 rounded-pill shadow-sm border">
                     <select id="filtroTipo" class="form-select form-select-sm border-0 fw-bold bg-transparent" onchange="atualizarRelatorio()" style="cursor: pointer;">
                         <option value="diario">Vendas de Hoje</option>
@@ -190,14 +190,14 @@
 
         <div class="tab-pane fade" id="pedidos" role="tabpanel">
             <h5 class="fw-bold text-danger mb-4">Pedidos dos Clientes</h5>
-            
+           
             <div class="row">
                 @{ var listaPedidos = ViewBag.Pedidos as List<ScarFood.Models.Pedido> ?? new List<ScarFood.Models.Pedido>(); }
-                
+               
                 @if(listaPedidos.Count == 0) {
                     <p class="text-muted text-center py-5">Nenhum pedido recebido ainda.</p>
                 }
-                
+               
                 @foreach (var ped in listaPedidos)
                 {
                     <div class="col-12 mb-3">
@@ -210,7 +210,7 @@
                                     </div>
                                     <div class="text-end">
                                         <strong class="text-success d-block mb-2">R$ @ped.Total</strong>
-                                        
+                                       
                                         <form asp-action="AtualizarStatusPedido" asp-controller="Admin" method="post" class="d-flex gap-2 align-items-center">
                                             <input type="hidden" name="pedidoId" value="@ped.Id" />
                                             <select name="status" class="form-select form-select-sm fw-bold bg-light border-0">
@@ -224,6 +224,32 @@
                                     </div>
                                 </div>
                                 <hr class="opacity-25 my-3">
+                               
+                                <div class="mb-3 p-2 bg-light rounded-3">
+                                    <strong class="small text-danger">Avaliação do Cliente:</strong>
+                                    @if (ped.Estrelas > 0)
+                                    {
+                                        <span style="color: #ffca08; font-size: 1.1rem; margin-left: 5px;">
+                                            @for (int i = 0; i < ped.Estrelas; i++)
+                                            {
+                                                <i class="fas fa-star"></i>
+                                            }
+                                            @for (int i = ped.Estrelas; i < 5; i++)
+                                            {
+                                                <i class="far fa-star"></i>
+                                            }
+                                        </span>
+                                        @if (!string.IsNullOrWhiteSpace(ped.Comentario))
+                                        {
+                                            <span class="text-muted small fst-italic ms-2">"@ped.Comentario"</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small ms-2">Ainda não avaliado</span>
+                                    }
+                                </div>
+
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div class="small">
                                         <span class="fw-bold">Itens:</span>
@@ -302,7 +328,7 @@
                                 <label class="form-label fw-bold small text-muted">Nome do Lanche</label>
                                 <input type="text" name="Nome" class="form-control bg-light border-0" required>
                             </div>
-                            
+                           
                             <div class="mb-3">
                                 <label class="form-label fw-bold small text-muted">Descrição</label>
                                 <textarea name="Descricao" class="form-control bg-light border-0" rows="3"></textarea>
@@ -326,7 +352,7 @@
                                     </select>
                                 </div>
                             </div>
-                            
+                           
                             <div class="mb-3">
                                 <label class="form-label fw-bold small text-muted">Foto (Arquivo OU Link da internet)</label>
                                 <input type="file" name="FotoArquivo" class="form-control bg-light border-0 mb-2" accept="image/*">
@@ -337,9 +363,9 @@
                         <div class="col-md-6 border-start ps-md-4">
                             <h6 class="fw-bold text-danger mb-3">Personalizar Pedido (Opcional)</h6>
                             <p class="text-muted small">Adicione ingredientes que o cliente pode incluir ou remover.</p>
-                            
+                           
                             <div id="listaIngredientes"></div>
-                            
+                           
                             <button type="button" class="btn btn-outline-danger btn-sm fw-bold w-100 rounded-pill mt-2" onclick="adicionarLinhaIngrediente()">
                                 + Adicionar Ingrediente
                             </button>
@@ -405,7 +431,7 @@
         function abrirModalExcluirCategoria(nomeCategoria) {
             document.getElementById('nomeCategoriaExcluirVisor').innerText = nomeCategoria;
             document.getElementById('inputNomeCategoriaExcluir').value = nomeCategoria;
-            
+           
             var modal = new bootstrap.Modal(document.getElementById('modalExcluirCategoria'));
             modal.show();
         }
@@ -419,7 +445,7 @@
                 let tabElement = document.querySelector('#adminTabs button[data-bs-target="' + activeTab + '"]');
                 if(tabElement) { new bootstrap.Tab(tabElement).show(); }
             }
-            
+           
             document.querySelectorAll('#adminTabs button').forEach(btn => {
                 btn.addEventListener('shown.bs.tab', function (e) {
                     localStorage.setItem('activeAdminTab', e.target.getAttribute('data-bs-target'));
@@ -432,7 +458,7 @@
             let container = document.getElementById("listaIngredientes");
             let div = document.createElement("div");
             div.className = "row g-2 mb-2 align-items-end ingrediente-row";
-            
+           
             div.innerHTML = `
                 <div class="col-7">
                     <label class="small fw-bold text-muted">Nome (Ex: Cheddar)</label>
@@ -452,7 +478,7 @@
         // ==========================================
         // LÓGICA DO CHAT (VERSÃO ADMIN) COM AUTO-UPDATE
         // ==========================================
-        let chatAtualId = ""; // NoSQL ID é string
+        let chatAtualId = ""; 
         let chatIntervalAdmin = null;
 
         function abrirChatAdmin(id) {
@@ -460,11 +486,11 @@
             document.getElementById('labelPedidoIdAdmin').innerText = id;
             const container = document.getElementById('chatContainerAdmin');
             container.innerHTML = '<div class="text-center small text-muted my-3">Carregando...</div>';
-            
+           
             new bootstrap.Modal(document.getElementById('chatModalAdmin')).show();
-            
-            carregarMensagensAdmin(); 
-            
+           
+            carregarMensagensAdmin();
+           
             clearInterval(chatIntervalAdmin);
             chatIntervalAdmin = setInterval(carregarMensagensAdmin, 3000);
         }
@@ -473,7 +499,7 @@
             $.get("/Admin/ObterChatAdmin?pedidoId=" + chatAtualId, function(res) {
                 if (res.success) {
                     const container = document.getElementById('chatContainerAdmin');
-                    
+                   
                     let qtdAtualNaTela = container.querySelectorAll('.d-flex.flex-column').length;
                     let qtdNoBanco = res.mensagens ? res.mensagens.length : 0;
 
@@ -482,7 +508,7 @@
                         if (res.mensagens && res.mensagens.length > 0) {
                             res.mensagens.forEach(m => renderizarMensagemAdmin(m));
                         }
-                        container.scrollTop = container.scrollHeight; 
+                        container.scrollTop = container.scrollHeight;
                     }
                 }
             });
@@ -530,7 +556,7 @@
         function enviarMensagemAdmin() {
             const input = document.getElementById('chatInputAdmin');
             let texto = input.value.trim();
-            
+           
             if (texto !== "") {
                 $.post("/Admin/EnviarMensagemLoja", { pedidoId: chatAtualId, texto: texto }, function(res) {
                     if (res.success) {
@@ -550,7 +576,7 @@
         // ==========================================
         // MOTOR DO DASHBOARD FINANCEIRO E RELATÓRIOS
         // ==========================================
-        
+       
         var bancoPedidos = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Pedidos ?? new List<ScarFood.Models.Pedido>()));
 
         document.addEventListener("DOMContentLoaded", function() {
@@ -571,7 +597,7 @@
             function lerDataBR(dataStr) {
                 if (!dataStr) return new Date(0);
                 if (dataStr.includes('T') || dataStr.includes('-')) return new Date(dataStr);
-                
+               
                 let partes = dataStr.split(' ');
                 let pedacosData = partes[0].split('/');
                 if (pedacosData.length === 3) {
@@ -592,7 +618,7 @@
 
                 let dataString = p.data || p.Data;
                 if (!dataString) return false;
-                
+               
                 let dataPed = lerDataBR(dataString);
                 let hoje = new Date();
 
@@ -608,7 +634,7 @@
                 } else if (tipo === 'anual') {
                     return dataPed.getFullYear() === ano;
                 }
-                return true; 
+                return true;
             });
 
             let faturamento = 0;
@@ -619,7 +645,7 @@
             pedidosFiltrados.forEach(p => {
                 let totalPedido = lerDinheiroBR(p.total || p.Total);
                 faturamento += totalPedido;
-                
+               
                 let email = p.userEmail || p.UserEmail || "Desconhecido";
                 if (!mapaClientes[email]) mapaClientes[email] = { pedidos: 0, gasto: 0 };
                 mapaClientes[email].pedidos += 1;
@@ -630,14 +656,14 @@
                     let qty = parseInt(i.quantidade || i.Quantidade || 0);
                     let nome = i.nome || i.Nome || "Produto";
                     let precoTot = lerDinheiroBR(i.precoTotal || i.PrecoTotal);
-                    
+                   
                     if(precoTot === 0) {
                         let precoUnit = lerDinheiroBR(i.precoUnitario || i.PrecoUnitario);
                         precoTot = qty * precoUnit;
                     }
 
                     itensVendidos += qty;
-                    
+                   
                     if (!mapaProdutos[nome]) mapaProdutos[nome] = { qty: 0, total: 0 };
                     mapaProdutos[nome].qty += qty;
                     mapaProdutos[nome].total += precoTot;
@@ -654,7 +680,7 @@
 
             let arrProdutos = Object.keys(mapaProdutos).map(k => ({ nome: k, qty: mapaProdutos[k].qty, total: mapaProdutos[k].total }));
             arrProdutos.sort((a,b) => b.qty - a.qty);
-            
+           
             let htmlProdutos = '';
             arrProdutos.slice(0, 5).forEach(p => {
                 htmlProdutos += `
@@ -669,7 +695,7 @@
 
             let arrClientes = Object.keys(mapaClientes).map(k => ({ email: k, pedidos: mapaClientes[k].pedidos, gasto: mapaClientes[k].gasto }));
             arrClientes.sort((a,b) => b.gasto - a.gasto);
-            
+           
             let htmlClientes = '';
             arrClientes.slice(0, 5).forEach(c => {
                 let nomeCli = c.email.split('@@')[0];

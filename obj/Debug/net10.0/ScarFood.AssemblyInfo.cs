@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ScarFood")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+31cff1c582dab2c9bcb3abe36b429ee1509ace65")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2527be3528e0229a7bf7a7f60032c2ba65218632")]
 [assembly: System.Reflection.AssemblyProductAttribute("ScarFood")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ScarFood")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

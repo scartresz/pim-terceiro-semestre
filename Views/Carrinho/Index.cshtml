@@ -10,7 +10,7 @@
 <div class="row">
     <div class="col-md-8">
         <h5 class="fw-bold mb-3"><i class="fas fa-shopping-basket me-2 text-danger"></i>Seu Carrinho</h5>
-        
+       
         @foreach (var item in Model)
         {
             var index = Model.IndexOf(item);
@@ -159,20 +159,20 @@
                 <div class="w-100">
                     <div class="d-flex justify-content-between align-items-center w-100 mb-3">
                         <span class="text-muted small fw-bold">PREÇO FINAL</span>
-                        <div class="h4 text-scar fw-bold mb-0" id="modalTotal">R$ 0,00</div>
+                        <div class="h4 text-scar fw-bold mb-0" id="editItemTotal">R$ 0,00</div>
                     </div>
 
                     <div class="d-flex align-items-center gap-2">
                         <div class="d-flex align-items-center bg-white rounded-pill shadow-sm px-2 py-1" style="border: 1px solid #eee;">
-                            <button class="btn btn-link text-scar fw-bold p-0 px-3 text-decoration-none fs-4" onclick="updateProductQty(-1)">-</button>
-                            <span id="productQty" class="fw-bold text-dark mx-1" style="min-width: 25px; text-align: center;">1</span>
-                            <button class="btn btn-link text-scar fw-bold p-0 px-3 text-decoration-none fs-4" onclick="updateProductQty(1)">+</button>
+                            <button class="btn btn-link text-scar fw-bold p-0 px-3 text-decoration-none fs-4" onclick="updateEditQty(-1)">-</button>
+                            <span id="editItemQtde" class="fw-bold text-dark mx-1" style="min-width: 25px; text-align: center;">1</span>
+                            <button class="btn btn-link text-scar fw-bold p-0 px-3 text-decoration-none fs-4" onclick="updateEditQty(1)">+</button>
                         </div>
 
-                        <button class="btn btn-danger py-2 fw-bold rounded-pill shadow-sm flex-grow-1" 
-                                style="background-color:#EA1D2C; height: 48px;" 
-                                onclick="addToCart()">
-                            ADICIONAR
+                        <button class="btn btn-danger py-2 fw-bold rounded-pill shadow-sm flex-grow-1"
+                                style="background-color:#EA1D2C; height: 48px;"
+                                onclick="salvarEdicaoItem()">
+                            SALVAR EDIÇÃO
                         </button>
                     </div>
                 </div>
@@ -184,7 +184,7 @@
 @section Scripts {
     <script>
         const TAXA_FIXA = 7.00;
-        
+       
         let indexItemEdicao = -1;
         let editItemBasePrice = 0;
         let editItemQuantity = 1;
@@ -195,10 +195,9 @@
             indexItemEdicao = index;
             editItemQuantity = qtde;
             editIngredients = { 'cheddar': { qty: 1, price: 4.50 } };
-            
+           
             let customObs = obs || "";
-            
-            // Verifica se o lanche tinha alterações no cheddar
+           
             if (customObs.includes("(REMOVER CHEDDAR)")) {
                 editIngredients.cheddar.qty = 0;
                 customObs = customObs.replace("(REMOVER CHEDDAR)", "").trim();
@@ -209,7 +208,7 @@
                     customObs = customObs.replace(match[0], "").trim();
                 }
             }
-            
+           
             let extractedExtras = 0;
             if (editIngredients.cheddar.qty > 1) {
                 extractedExtras = (editIngredients.cheddar.qty - 1) * editIngredients.cheddar.price;
@@ -220,7 +219,7 @@
             document.getElementById('editItemQtde').innerText = editItemQuantity;
             document.getElementById('editItemObs').value = customObs;
             document.getElementById('edit-qty-cheddar').innerText = editIngredients.cheddar.qty;
-            
+           
             atualizarTotalEdicao();
             new bootstrap.Modal(document.getElementById('modalEditarItem')).show();
         }
@@ -250,19 +249,19 @@
         function salvarEdicaoItem() {
             let qtde = editItemQuantity;
             let obsFinal = document.getElementById('editItemObs').value.trim();
-            
+           
             if (editIngredients.cheddar.qty === 0) obsFinal += " (REMOVER CHEDDAR)";
             else if (editIngredients.cheddar.qty > 1) obsFinal += ` (+${editIngredients.cheddar.qty - 1} Adicional de Cheddar)`;
-            
+           
             let extras = 0;
             if (editIngredients.cheddar.qty > 1) {
                 extras = (editIngredients.cheddar.qty - 1) * editIngredients.cheddar.price;
             }
             let precoFinal = (editItemBasePrice + extras) * qtde;
 
-            $.post("/Carrinho/EditarItemAjax", { 
-                index: indexItemEdicao, 
-                quantidade: qtde, 
+            $.post("/Carrinho/EditarItemAjax", {
+                index: indexItemEdicao,
+                quantidade: qtde,
                 observacao: obsFinal.trim(),
                 precoFinalStr: precoFinal.toFixed(2).replace('.', ',')
             }, function(res) {
@@ -326,37 +325,55 @@
 
         function processarFinalizacao() {
             let isDelivery = document.getElementById('delivery').checked;
+            
+            // Verifica se os campos obrigatórios estão preenchidos
             if (isDelivery && (!document.getElementById('inputEndereco').value || !document.getElementById('inputNumero').value)) {
                 new bootstrap.Modal(document.getElementById('modalAvisoEndereco')).show();
                 return;
             }
 
+            // Função interna que de fato envia o pedido e muda de página
+            function enviarPedido() {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/Carrinho/FinalizarPedido';
+                const params = {
+                    tipoEntrega: isDelivery ? 'Delivery' : 'Retirada',
+                    pagamento: document.getElementById('metodoPagamento').value,
+                    total: document.getElementById('totalFinal').innerText
+                };
+                for (const key in params) {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = params[key];
+                    form.appendChild(input);
+                }
+                document.body.appendChild(form);
+                form.submit();
+            }
+
+            // Se for Delivery e o botão de salvar estiver marcado, salva PRIMEIRO
             if (isDelivery && document.getElementById('chkSalvarEndereco').checked) {
                 $.post("/Carrinho/SalvarEnderecoNovo", {
                     cep: document.getElementById('cep').value,
                     logradouro: document.getElementById('inputEndereco').value,
                     numero: document.getElementById('inputNumero').value,
-                    bairro: document.getElementById('inputBairro').value
+                    bairro: document.getElementById('inputBairro').value,
+                    complemento: document.getElementById('inputComplemento').value
+                })
+                .done(function() {
+                    // SÓ ENTRA AQUI E FINALIZA DEPOIS QUE O BANCO CONFIRMAR QUE SALVOU
+                    enviarPedido();
+                })
+                .fail(function() {
+                    // Se der erro ao salvar, finaliza o pedido mesmo assim pra não travar o cliente
+                    enviarPedido();
                 });
+            } else {
+                // Se não for pra salvar o endereço, vai direto
+                enviarPedido();
             }
-
-            const form = document.createElement('form');
-            form.method = 'POST';
-            form.action = '/Carrinho/FinalizarPedido';
-            const params = {
-                tipoEntrega: isDelivery ? 'Delivery' : 'Retirada',
-                pagamento: document.getElementById('metodoPagamento').value,
-                total: document.getElementById('totalFinal').innerText
-            };
-            for (const key in params) {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = key;
-                input.value = params[key];
-                form.appendChild(input);
-            }
-            document.body.appendChild(form);
-            form.submit();
         }
 
         window.onload = atualizarInterfaceEntrega;
